@@ -1,0 +1,8 @@
+Ajaia Sync Notes
+
+Attendees: Maya Chen, Alex Rivera, Sam Patel
+
+Action Items:
+- Verify document rename and rich-text formatting persistence
+- Test Viewer read-only restriction on shared docs
+- Record 3-5 minute product walkthrough
