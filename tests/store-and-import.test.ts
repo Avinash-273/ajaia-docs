@@ -190,9 +190,9 @@ describe("File Import, Sanitization & Auth Tokens", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it("strips dangerous attributes while preserving rich text and exports markdown", () => {
+  it("strips dangerous attributes and script blocks while preserving rich text and exports markdown", () => {
     const sanitized = sanitizeRichTextHtml(
-      '<h2 onclick="alert(1)">Title</h2><p><u>Important</u> item</p><img src=x onerror=alert(1)>'
+      '<h2 onclick="alert(1)">Title</h2><script>steal()</script><p><u>Important</u> item</p><img src=x onerror=alert(1)><svg onload="alert(2)">x</svg>'
     );
     expect(sanitized).toBe("<h2>Title</h2><p><u>Important</u> item</p>");
     expect(htmlToMarkdown(sanitized)).toContain("## Title");

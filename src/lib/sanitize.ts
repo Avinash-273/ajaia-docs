@@ -1,6 +1,6 @@
-import sanitizeHtml from "sanitize-html";
+import { Parser } from "htmlparser2";
 
-const ALLOWED_TAGS = [
+const ALLOWED_TAGS = new Set([
   "h1",
   "h2",
   "h3",
@@ -19,15 +19,75 @@ const ALLOWED_TAGS = [
   "code",
   "pre",
   "hr",
-];
+]);
+
+const VOID_TAGS = new Set(["br", "hr"]);
+const DROP_CONTENT_TAGS = new Set([
+  "script",
+  "style",
+  "iframe",
+  "object",
+  "embed",
+  "noscript",
+  "svg",
+  "math",
+]);
+
+function escapeHtmlText(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export function sanitizeRichTextHtml(rawHtml: string): string {
-  const cleaned = sanitizeHtml(rawHtml ?? "", {
-    allowedTags: ALLOWED_TAGS,
-    allowedAttributes: {},
-    disallowedTagsMode: "discard",
-  }).trim();
+  const input = rawHtml ?? "";
+  if (!input.trim()) return "<p></p>";
 
+  const chunks: string[] = [];
+  let skipDepth = 0;
+
+  const parser = new Parser(
+    {
+      onopentag(name) {
+        const tag = name.toLowerCase();
+        if (DROP_CONTENT_TAGS.has(tag)) {
+          skipDepth += 1;
+          return;
+        }
+        if (skipDepth > 0 || !ALLOWED_TAGS.has(tag)) return;
+
+        if (VOID_TAGS.has(tag)) {
+          chunks.push(`<${tag} />`);
+        } else {
+          chunks.push(`<${tag}>`);
+        }
+      },
+      ontext(text) {
+        if (skipDepth > 0) return;
+        chunks.push(escapeHtmlText(text));
+      },
+      onclosetag(name) {
+        const tag = name.toLowerCase();
+        if (DROP_CONTENT_TAGS.has(tag)) {
+          skipDepth = Math.max(0, skipDepth - 1);
+          return;
+        }
+        if (skipDepth > 0 || !ALLOWED_TAGS.has(tag) || VOID_TAGS.has(tag)) {
+          return;
+        }
+        chunks.push(`</${tag}>`);
+      },
+    },
+    { decodeEntities: true }
+  );
+
+  parser.write(input);
+  parser.end();
+
+  const cleaned = chunks.join("").trim();
   return cleaned.length > 0 ? cleaned : "<p></p>";
 }
 
@@ -81,7 +141,10 @@ export function htmlToMarkdown(html: string): string {
       );
       return `\n${items.join("\n")}\n\n`;
     })
-    .replace(/<p[^>]*>(.*?)<\/p>/gis, (_, inner) => `${inlineHtmlToMarkdown(inner)}\n\n`)
+    .replace(
+      /<p[^>]*>(.*?)<\/p>/gis,
+      (_, inner) => `${inlineHtmlToMarkdown(inner)}\n\n`
+    )
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<hr\s*\/?>/gi, "\n---\n\n");
 

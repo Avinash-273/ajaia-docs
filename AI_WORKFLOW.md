@@ -27,9 +27,9 @@ Rather than accepting default boilerplate blindly, several patterns were intenti
    - *Why changed:* Native C++ bindings frequently break `npm install` on Windows machines without Visual Studio build tools, and local files do not persist on Vercel serverless deployments. Additionally, top-level DB client creation crashes `next build` when env vars aren't injected at build time.
    - *Final design:* Pure-JS dual `AppStore` (`LocalJsonStore` with serialized atomic temp-rename writes locally + lazy-initialized `PostgresStore` with `ON CONFLICT DO NOTHING` idempotent seeding in production).
 
-2. **Rejected `document.execCommand` and unsanitized HTML storage:**
-   - *Why changed:* `execCommand` is deprecated and inconsistent on lists/headings across browsers, and storing raw HTML from `.md` or `.docx` imports introduces stored XSS risk.
-   - *Final design:* TipTap (`immediatelyRender: false` for Next.js SSR compatibility) paired with server-side `sanitize-html` allowlist filtering on both edits and file uploads, plus null-byte rejection for masquerading binary `.txt`/`.md` uploads.
+2. **Rejected `document.execCommand` and `sanitize-html` CJS/ESM wrapper:**
+   - *Why changed:* `execCommand` is deprecated and inconsistent on lists/headings across browsers. Additionally, `sanitize-html` passed locally on Node 22 but threw `ERR_REQUIRE_ESM` (`require()` of ESM `htmlparser2`) when externalized in Vercel's serverless runtime (`vercel logs` caught this immediately on `/api/health`).
+   - *Final design:* TipTap (`immediatelyRender: false` for Next.js SSR compatibility) paired with a zero-bloat ESM allowlist HTML sanitizer built directly on `htmlparser2`'s streaming parser, plus null-byte rejection for masquerading binary `.txt`/`.md` uploads.
 
 3. **Hardened auto-save, account switching, and local production cookies:**
    - *Why changed:* In a workspace with a live account switcher, a pending 900ms debounced save timer from User A could fire right after switching to User B. Additionally, local `next start` smoke testing caught that setting `secure: process.env.NODE_ENV === "production"` on session cookies breaks `http://localhost` production previews over HTTP.

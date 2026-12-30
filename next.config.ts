@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
-  serverExternalPackages: ["mammoth", "sanitize-html"],
+  serverExternalPackages: ["mammoth"],
 };
 
 export default nextConfig;

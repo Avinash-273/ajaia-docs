@@ -27,9 +27,9 @@ Rather than shipping a broad, shallow clone of Google Docs, **Ajaia Docs** focus
   2. Serverless platforms (like Vercel) have ephemeral filesystems where local SQLite files are wiped between cold starts.
 - **Why lazy initialization?** `getStore()` instantiates `neon(DATABASE_URL)` lazily at request time rather than module load time so `next build` succeeds safely before environment variables exist, and `ensureInitialized()` runs idempotent DDL + `ON CONFLICT DO NOTHING` seeding.
 
-### C. File Ingestion & Security (`mammoth`, `marked`, `sanitize-html`)
-- **Choice:** Server-side parsing in [`src/lib/importer.ts`](src/lib/importer.ts) with strict validation (`<= 2 MB`, `.txt` / `.md` / `.docx` only, binary null-byte checks) followed by an allowlist HTML sanitizer ([`src/lib/sanitize.ts`](src/lib/sanitize.ts)).
-- **Why:** Uploaded `.md` and `.docx` files can contain raw HTML or unexpected formatting tags. Running every imported *and* saved document through `sanitize-html` guarantees zero stored XSS while preserving headings, emphasis, underline, and lists.
+### C. File Ingestion & Security (`mammoth`, `marked`, `htmlparser2`)
+- **Choice:** Server-side parsing in [`src/lib/importer.ts`](src/lib/importer.ts) with strict validation (`<= 2 MB`, `.txt` / `.md` / `.docx` only, binary null-byte checks) followed by an allowlist HTML sanitizer built on `htmlparser2` ([`src/lib/sanitize.ts`](src/lib/sanitize.ts)).
+- **Why:** Uploaded `.md` and `.docx` files can contain raw HTML or unexpected formatting tags. Running every imported *and* saved document through a streaming `htmlparser2` allowlist parser guarantees zero stored XSS while preserving headings, emphasis, underline, and lists—without CJS/ESM `require(ESM)` conflicts in serverless Node runtimes.
 
 ### D. Authentication & Access Control
 - **Choice:** HMAC-SHA256 signed HTTP-only cookie (`ajaia_session`) paired with pre-seeded demo accounts (`Maya Chen`, `Alex Rivera`, `Sam Patel`) and a one-click account switcher + custom user signup.
@@ -45,8 +45,8 @@ Browser (Next.js App Router + TipTap)
   ├── Cookie: ajaia_session (HMAC-SHA256 signed)
   │
   ├── /api/auth/*      ──► Signed session cookie + user directory
-  ├── /api/documents/* ──► Zod validation + RBAC (Owner / Editor / Viewer) + sanitizeHtml
-  ├── /api/import      ──► .txt / .md (marked) / .docx (mammoth) ──► sanitizeHtml
+  ├── /api/documents/* ──► Zod validation + RBAC (Owner / Editor / Viewer) + htmlparser2 allowlist
+  ├── /api/import      ──► .txt / .md (marked) / .docx (mammoth) ──► htmlparser2 allowlist
   │
   ▼
 AppStore Interface (src/lib/store.ts)

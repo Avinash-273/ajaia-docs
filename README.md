@@ -4,8 +4,9 @@ A lightweight collaborative document editor inspired by Google Docs, built for s
 
 ## Live Deployment
 
-- **Live App URL:** _(pending deployment — see `SUBMISSION.md`)_
-- **Walkthrough Video:** _(see `WALKTHROUGH_VIDEO_URL.txt`)_
+- **Live App URL:** https://ajaia-docs-eight-sage.vercel.app
+- **Source Repository:** https://github.com/Avinash-273/ajaia-docs
+- **Walkthrough Video:** _(see [`WALKTHROUGH_VIDEO_URL.txt`](WALKTHROUGH_VIDEO_URL.txt))_
 
 ---
 
@@ -38,7 +39,7 @@ You can also create and sign in as any new teammate directly from the switcher o
 - Upload files from the workspace (`Import File` -> creates a new editable document) or from inside the editor (`Import` -> appends below or replaces current draft).
 - **Supported file types:** `.txt`, `.md`, and `.docx`
 - **Maximum file size:** `2 MB`
-- **Validation & Security:** Client and server validation enforce file extension, non-empty content, binary/null-byte rejection for text/markdown files, and strict HTML allowlist sanitization (`sanitize-html`) to prevent stored XSS.
+- **Validation & Security:** Client and server validation enforce file extension, non-empty content, binary/null-byte rejection for text/markdown files, and strict HTML allowlist sanitization (`htmlparser2`) to prevent stored XSS.
 - Sample files for quick testing are provided in [`sample-imports/`](sample-imports/).
 
 ### 3. Role-Based Sharing (`Owner` / `Editor` / `Viewer`)
